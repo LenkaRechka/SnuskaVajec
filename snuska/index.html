@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Snůška">
+<meta name="theme-color" content="#5B7A5E">
+<meta name="description" content="Denní statistika snůšky vajec podle barev">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-152x152.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-96x96.png">
+<title>Snůška – Statistika vajec</title>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    background: linear-gradient(180deg, #F7F4EE 0%, #EDE8DF 100%);
+    color: #3A3A3A;
+    min-height: 100vh; min-height: 100dvh;
+    overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+  }
+
+  .app { max-width: 420px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; padding-bottom: 40px; }
+
+  .header {
+    background: linear-gradient(135deg, #5B7A5E 0%, #4A6B4D 100%);
+    padding: calc(env(safe-area-inset-top, 20px) + 16px) 20px 20px;
+    color: #fff; border-radius: 0 0 24px 24px;
+    box-shadow: 0 4px 20px rgba(91,122,94,0.3);
+  }
+  .header-row { display: flex; align-items: center; gap: 10px; }
+  .header h1 { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+  .header-sub { font-size: 13px; opacity: 0.8; margin-left: 38px; margin-top: 2px; }
+
+  .tabs { display: flex; gap: 4px; padding: 16px 16px 0; }
+  .tab {
+    flex: 1; padding: 10px 0; border: none; border-radius: 12px;
+    background: transparent; color: #8A8A7A; font-weight: 500;
+    font-size: 13px; cursor: pointer; transition: all 0.2s; font-family: inherit;
+  }
+  .tab.active { background: #fff; color: #5B7A5E; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+  .content { padding: 16px; }
+
+  .card {
+    background: #fff; border-radius: 20px; padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 16px;
+  }
+
+  .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .cal-nav button {
+    border: none; background: #F0EDE6; border-radius: 10px;
+    width: 36px; height: 36px; cursor: pointer; font-size: 18px; font-family: inherit;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-nav button:active { transform: scale(0.9); }
+  .cal-nav .month-label { font-weight: 700; font-size: 16px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; justify-items: center; }
+  .cal-head { font-size: 11px; color: #999; font-weight: 600; height: 24px; display: flex; align-items: center; }
+  .cal-day {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s; font-size: 14px;
+    border: 2px solid transparent; position: relative;
+  }
+  .cal-day:active { transform: scale(0.9); }
+  .cal-day.today { border-color: #5B7A5E; font-weight: 700; }
+  .cal-day.selected { background: #5B7A5E; color: #fff; font-weight: 700; }
+  .cal-day .dot { font-size: 9px; font-weight: 700; color: #5B7A5E; margin-top: -2px; }
+  .cal-day.selected .dot { color: #C5E0C5; }
+
+  .date-label { text-align: center; margin-bottom: 16px; }
+  .date-label .day-name { font-size: 13px; color: #888; font-weight: 500; }
+  .date-label .big-num { font-size: 42px; font-weight: 700; color: #5B7A5E; font-family: 'Playfair Display', serif; }
+  .date-label .sub { font-size: 12px; color: #999; }
+
+  .egg-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0; border-bottom: 1px solid #F0EDE6;
+  }
+  .egg-row:last-child { border-bottom: none; }
+  .egg-color { display: flex; align-items: center; gap: 10px; }
+  .egg-swatch {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .egg-name { font-weight: 600; font-size: 15px; }
+  .egg-controls { display: flex; align-items: center; gap: 12px; }
+  .btn-minus, .btn-plus {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; cursor: pointer; font-family: inherit; transition: transform 0.1s;
+  }
+  .btn-minus:active, .btn-plus:active { transform: scale(0.85); }
+  .btn-minus { border: 2px solid #E8E4DC; background: #FAFAF7; color: #888; }
+  .btn-plus { border: none; background: #5B7A5E; color: #fff; }
+  .egg-count { font-weight: 700; font-size: 24px; min-width: 36px; text-align: center; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-box { background: #F7F4EE; border-radius: 14px; padding: 12px 14px; }
+  .stat-box .label { font-size: 11px; color: #999; margin-bottom: 4px; }
+  .stat-box .value { font-size: 20px; font-weight: 700; color: #5B7A5E; }
+
+  .color-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #F0EDE6; }
+  .color-legend { display: flex; justify-content: space-around; margin-top: 14px; text-align: center; }
+  .legend-swatch { width: 24px; height: 24px; border-radius: 50%; margin: 0 auto 4px; }
+  .legend-num { font-weight: 700; font-size: 20px; }
+  .legend-label { font-size: 11px; color: #999; }
+  .legend-pct { font-size: 11px; color: #bbb; }
+
+  .daily-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid #F5F2EC;
+  }
+  .daily-row:last-child { border-bottom: none; }
+
+  .month-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid #F5F2EC;
+  }
+  .month-row:last-child { border-bottom: none; }
+
+  .big-total { text-align: center; margin-bottom: 20px; }
+  .big-total .num { font-size: 56px; font-weight: 700; color: #5B7A5E; font-family: 'Playfair Display', serif; }
+  .big-total .sub { font-size: 13px; color: #999; }
+
+  .empty { text-align: center; padding: 30px; color: #bbb; font-size: 13px; }
+  .section-title { font-weight: 700; font-size: 15px; margin-bottom: 12px; }
+  .hidden { display: none; }
+
+  /* Install banner */
+  .install-banner {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #fff; padding: 16px 20px; z-index: 100;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-radius: 20px 20px 0 0;
+  }
+  .install-banner .text { font-size: 14px; font-weight: 600; }
+  .install-banner .text small { display: block; font-weight: 400; font-size: 12px; color: #888; }
+  .install-btn {
+    background: #5B7A5E; color: #fff; border: none; border-radius: 12px;
+    padding: 10px 20px; font-weight: 700; font-size: 14px; cursor: pointer;
+    font-family: inherit; white-space: nowrap;
+  }
+  .install-btn:active { transform: scale(0.95); }
+  .dismiss-btn {
+    background: none; border: none; color: #999; font-size: 20px; cursor: pointer;
+    padding: 4px; font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-row">
+      <span style="font-size:28px">🐔</span>
+      <h1>Snůška</h1>
+    </div>
+    <div class="header-sub" id="save-status">Statistika vajec</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="entry" onclick="switchTab('entry')">📝 Zápis</button>
+    <button class="tab" data-tab="monthly" onclick="switchTab('monthly')">📊 Měsíc</button>
+    <button class="tab" data-tab="stats" onclick="switchTab('stats')">📈 Celkem</button>
+  </div>
+
+  <div class="content">
+    <div id="tab-entry">
+      <div class="card" id="calendar-card"></div>
+      <div class="card" id="entry-card"></div>
+    </div>
+    <div id="tab-monthly" class="hidden"></div>
+    <div id="tab-stats" class="hidden"></div>
+  </div>
+</div>
+
+<!-- Install banner -->
+<div class="install-banner hidden" id="install-banner">
+  <button class="dismiss-btn" onclick="dismissInstall()">✕</button>
+  <div class="text">Nainstalovat Snůšku<small>Přidat na plochu jako appku</small></div>
+  <button class="install-btn" onclick="installApp()">Instalovat</button>
+</div>
+
+<script>
+const MONTHS = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
+const DAYS = ["Ne","Po","Út","St","Čt","Pá","So"];
+const EGGS = [
+  { key:"white", label:"Bílá", bg:"#F5F0E8", border:"#D4C9B8" },
+  { key:"beige", label:"Béžová", bg:"#E8D5B7", border:"#C4A97A" },
+  { key:"brown", label:"Hnědá", bg:"#A0714F", border:"#7D5635" },
+];
+
+let records = {};
+let selectedDate = fmtDate(new Date());
+let viewYear, viewMonth;
+const today = new Date();
+viewYear = today.getFullYear();
+viewMonth = today.getMonth();
+
+function fmtDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function parseDate(s) { const p=s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function todayStr() { return fmtDate(new Date()); }
+
+function save() {
+  try { localStorage.setItem('egg-records', JSON.stringify(records)); } catch(e) {}
+  const el = document.getElementById('save-status');
+  el.textContent = 'Uloženo ✓';
+  setTimeout(() => el.textContent = 'Statistika vajec', 1500);
+}
+function load() {
+  try { const d = localStorage.getItem('egg-records'); if (d) records = JSON.parse(d); } catch(e) {}
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  ['entry','monthly','stats'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab));
+  if (tab === 'entry') { renderCalendar(); renderEntry(); }
+  if (tab === 'monthly') renderMonthly();
+  if (tab === 'stats') renderStats();
+}
+
+function renderCalendar() {
+  const first = new Date(viewYear, viewMonth, 1).getDay();
+  const dim = new Date(viewYear, viewMonth+1, 0).getDate();
+  const todayS = todayStr();
+  const vm = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}`;
+
+  let h = `<div class="cal-nav">
+    <button onclick="changeMonth(-1)">‹</button>
+    <span class="month-label">${MONTHS[viewMonth]} ${viewYear}</span>
+    <button onclick="changeMonth(1)">›</button>
+  </div><div class="cal-grid">`;
+  DAYS.forEach(d => h += `<div class="cal-head">${d}</div>`);
+  for (let i=0; i<first; i++) h += `<div></div>`;
+  for (let d=1; d<=dim; d++) {
+    const ds = `${vm}-${String(d).padStart(2,'0')}`;
+    const r = records[ds];
+    const total = r ? (r.white||0)+(r.beige||0)+(r.brown||0) : 0;
+    const cls = ['cal-day'];
+    if (ds === todayS) cls.push('today');
+    if (ds === selectedDate) cls.push('selected');
+    h += `<div class="${cls.join(' ')}" onclick="selectDay('${ds}')">${d}${total>0?`<span class="dot">${total}</span>`:''}</div>`;
+  }
+  h += '</div>';
+  document.getElementById('calendar-card').innerHTML = h;
+}
+
+function changeMonth(delta) {
+  viewMonth += delta;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+  if (document.querySelector('.tab.active').dataset.tab === 'monthly') renderMonthly();
+}
+
+function selectDay(ds) { selectedDate = ds; renderCalendar(); renderEntry(); }
+
+function renderEntry() {
+  const r = records[selectedDate] || {white:0,beige:0,brown:0};
+  const total = (r.white||0)+(r.beige||0)+(r.brown||0);
+  const d = parseDate(selectedDate);
+  let h = `<div class="date-label">
+    <div class="day-name">${DAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}</div>
+    <div class="big-num">${total}</div>
+    <div class="sub">vajec celkem</div>
+  </div>`;
+  EGGS.forEach(e => {
+    h += `<div class="egg-row">
+      <div class="egg-color">
+        <div class="egg-swatch" style="background:${e.bg};border:2px solid ${e.border}">🥚</div>
+        <span class="egg-name">${e.label}</span>
+      </div>
+      <div class="egg-controls">
+        <button class="btn-minus" onclick="updateEgg('${e.key}',-1)">−</button>
+        <span class="egg-count">${r[e.key]||0}</span>
+        <button class="btn-plus" onclick="updateEgg('${e.key}',1)">+</button>
+      </div>
+    </div>`;
+  });
+  document.getElementById('entry-card').innerHTML = h;
+}
+
+function updateEgg(color, delta) {
+  const r = records[selectedDate] || {white:0,beige:0,brown:0};
+  r[color] = Math.max(0, (r[color]||0) + delta);
+  const total = r.white+r.beige+r.brown;
+  if (total === 0) delete records[selectedDate]; else records[selectedDate] = r;
+  save(); renderCalendar(); renderEntry();
+}
+
+function renderMonthly() {
+  const vm = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}`;
+  const dim = new Date(viewYear, viewMonth+1, 0).getDate();
+  const days = Object.keys(records).filter(d => d.startsWith(vm)).sort();
+  let tot = {white:0,beige:0,brown:0,total:0,days:days.length};
+  days.forEach(d => { const r=records[d]; tot.white+=r.white||0; tot.beige+=r.beige||0; tot.brown+=r.brown||0; });
+  tot.total = tot.white+tot.beige+tot.brown;
+  const avgDay = tot.days>0 ? (tot.total/tot.days).toFixed(1) : '0';
+  const avgCal = (tot.total/dim).toFixed(1);
+
+  let h = `<div class="card">
+    <div class="cal-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" style="font-family:'Playfair Display',serif;font-size:18px">${MONTHS[viewMonth]} ${viewYear}</span>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="big-total"><div class="num">${tot.total}</div><div class="sub">vajec za měsíc</div></div>`;
+  if (tot.total > 0) {
+    h += `<div class="color-bar">`;
+    if (tot.white>0) h += `<div style="width:${(tot.white/tot.total)*100}%;background:${EGGS[0].bg};border-right:1px solid #ddd"></div>`;
+    if (tot.beige>0) h += `<div style="width:${(tot.beige/tot.total)*100}%;background:${EGGS[1].bg};border-right:1px solid #ccc"></div>`;
+    if (tot.brown>0) h += `<div style="width:${(tot.brown/tot.total)*100}%;background:${EGGS[2].bg}"></div>`;
+    h += `</div><div class="color-legend">`;
+    EGGS.forEach(e => {
+      h += `<div><div class="legend-swatch" style="background:${e.bg};border:2px solid ${e.border}"></div>
+        <div class="legend-num">${tot[e.key]}</div><div class="legend-label">${e.label}</div>
+        <div class="legend-pct">${Math.round((tot[e.key]/tot.total)*100)}%</div></div>`;
+    });
+    h += '</div>';
+  }
+  h += `<div class="stat-grid" style="margin-top:20px">
+    <div class="stat-box"><div class="label">Zapsaných dnů</div><div class="value">${tot.days} / ${dim}</div></div>
+    <div class="stat-box"><div class="label">Ø za zapsaný den</div><div class="value">${avgDay}</div></div>
+    <div class="stat-box"><div class="label">Ø za kalend. den</div><div class="value">${avgCal}</div></div>
+    <div class="stat-box"><div class="label">Celkem vajec</div><div class="value">${tot.total}</div></div>
+  </div></div>`;
+
+  h += `<div class="card"><div class="section-title">Denní přehled</div>`;
+  if (days.length === 0) {
+    h += `<div class="empty">Žádné záznamy tento měsíc</div>`;
+  } else {
+    days.forEach(d => {
+      const r = records[d]; const t = (r.white||0)+(r.beige||0)+(r.brown||0); const dt = parseDate(d);
+      h += `<div class="daily-row">
+        <div><span style="font-weight:600;font-size:14px">${dt.getDate()}.</span>
+        <span style="font-size:12px;color:#999;margin-left:6px">${DAYS[dt.getDay()]}</span></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="display:flex;gap:6px;font-size:12px">
+            ${r.white>0?`<span style="color:#999">⬜${r.white}</span>`:''}
+            ${r.beige>0?`<span style="color:#C4A97A">🟨${r.beige}</span>`:''}
+            ${r.brown>0?`<span style="color:#7D5635">🟫${r.brown}</span>`:''}
+          </div>
+          <span style="font-weight:700;font-size:16px;color:#5B7A5E;min-width:28px;text-align:right">${t}</span>
+        </div>
+      </div>`;
+    });
+  }
+  h += '</div>';
+  document.getElementById('tab-monthly').innerHTML = h;
+}
+
+function renderStats() {
+  const allDays = Object.keys(records).sort();
+  if (allDays.length === 0) {
+    document.getElementById('tab-stats').innerHTML = `<div class="card"><div class="empty" style="padding:40px">
+      <div style="font-size:48px;margin-bottom:12px">🐣</div>
+      <div style="font-size:15px;color:#999">Zatím žádné záznamy</div>
+      <div style="font-size:13px;color:#ccc;margin-top:4px">Začni zapisovat na záložce Zápis</div>
+    </div></div>`;
+    return;
+  }
+
+  let tot = {white:0,beige:0,brown:0,total:0,days:allDays.length};
+  let maxDay = {date:'',count:0}, minDay = {date:'',count:Infinity};
+  const monthTotals = {};
+
+  allDays.forEach(d => {
+    const r = records[d]; const t = (r.white||0)+(r.beige||0)+(r.brown||0);
+    tot.white+=r.white||0; tot.beige+=r.beige||0; tot.brown+=r.brown||0;
+    if (t>maxDay.count) maxDay={date:d,count:t};
+    if (t<minDay.count) minDay={date:d,count:t};
+    const m = d.substring(0,7);
+    if (!monthTotals[m]) monthTotals[m] = {white:0,beige:0,brown:0,total:0,days:0};
+    monthTotals[m].white+=r.white||0; monthTotals[m].beige+=r.beige||0; monthTotals[m].brown+=r.brown||0;
+    monthTotals[m].total+=t; monthTotals[m].days++;
+  });
+  tot.total = tot.white+tot.beige+tot.brown;
+  const avg = (tot.total/tot.days).toFixed(1);
+  const fmtShort = ds => { const p=parseDate(ds); return `${p.getDate()}.${p.getMonth()+1}.`; };
+
+  let h = `<div class="card">
+    <div class="section-title">Celkový přehled</div>
+    <div class="big-total" style="margin-bottom:20px">
+      <div class="num" style="font-size:64px">${tot.total}</div>
+      <div class="sub">vajec celkem za ${tot.days} dnů</div>
+    </div>
+    <div class="color-legend" style="margin-bottom:20px">`;
+  EGGS.forEach(e => {
+    h += `<div><div class="legend-swatch" style="width:28px;height:28px;background:${e.bg};border:2px solid ${e.border}"></div>
+      <div class="legend-num" style="font-size:20px">${tot[e.key]}</div>
+      <div class="legend-label">${e.label}</div>
+      <div class="legend-pct">${Math.round((tot[e.key]/tot.total)*100)}%</div></div>`;
+  });
+  h += `</div><div class="stat-grid">
+    <div class="stat-box"><div class="label">Průměr / den</div><div class="value">${avg}</div></div>
+    <div class="stat-box"><div class="label">Zapsaných dnů</div><div class="value">${tot.days}</div></div>
+    <div class="stat-box"><div class="label">Rekord (max)</div><div class="value">${maxDay.count} (${fmtShort(maxDay.date)})</div></div>
+    <div class="stat-box"><div class="label">Minimum</div><div class="value">${minDay.count} (${fmtShort(minDay.date)})</div></div>
+  </div></div>`;
+
+  h += `<div class="card"><div class="section-title">Měsíční přehled</div>`;
+  Object.keys(monthTotals).sort().reverse().forEach(m => {
+    const mt = monthTotals[m]; const [y,mo] = m.split('-').map(Number);
+    const avgM = (mt.total/mt.days).toFixed(1);
+    h += `<div class="month-row">
+      <div><div style="font-weight:600;font-size:14px">${MONTHS[mo-1]} ${y}</div>
+        <div style="font-size:11px;color:#bbb">${mt.days} dnů • Ø ${avgM}/den</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="font-size:11px;color:#999">${mt.white}b ${mt.beige}bž ${mt.brown}h</div>
+        <span style="font-weight:700;font-size:18px;color:#5B7A5E">${mt.total}</span>
+      </div>
+    </div>`;
+  });
+  h += '</div>';
+  document.getElementById('tab-stats').innerHTML = h;
+}
+
+// === PWA Install ===
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(r => {
+      document.getElementById('install-banner').classList.add('hidden');
+      deferredPrompt = null;
+    });
+  }
+}
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.add('hidden');
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.add('hidden');
+});
+
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(e => console.log('SW failed:', e));
+}
+
+// Init
+load();
+renderCalendar();
+renderEntry();
+</script>
+</body>
+</html>
